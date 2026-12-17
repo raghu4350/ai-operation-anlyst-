@@ -1,9 +1,12 @@
 <div align="center">
-DEPLOYMENT LINK - https://raghu4350-ai-operation-anlyst--srcdashboard-m0zoga.streamlit.app/
 
 # 🎯 AI-Enabled ITSM Operations Analytics Platform
 
 **Predict SLA breaches before they happen. Triage tickets in seconds with AI.**
+
+[![Live Demo](https://img.shields.io/badge/🚀_Live_Dashboard-Open_App-FF4B4B?style=for-the-badge)](https://raghu4350-ai-operation-anlyst--srcdashboard-m0zoga.streamlit.app/)
+
+**Live Deployment:** https://raghu4350-ai-operation-anlyst--srcdashboard-m0zoga.streamlit.app/
 
 An end-to-end IT Operations Intelligence prototype combining **synthetic enterprise data simulation**, **DuckDB SQL analytics**, **Random Forest SLA risk prediction**, a **Streamlit executive dashboard**, and **Groq-powered LLM ticket triage**.
 
@@ -162,7 +165,7 @@ Central           4954    1867.0            37.69           12.12
 
 ## 🎯 2-Minute Live Verification Scenario
 
-> **For Recruiters & Reviewers:** Don't just take the metrics at face value — follow this **step-by-step Operations Analyst scenario** inside the live Streamlit dashboard to verify that the data pipeline, Random Forest predictions, and Groq AI triage all work end-to-end.
+> **For Recruiters & Reviewers:** Don't just take the metrics at face value — open the **[Live Dashboard](https://raghu4350-ai-operation-anlyst--srcdashboard-m0zoga.streamlit.app/)** and follow this **step-by-step Operations Analyst scenario** to verify that the data pipeline, Random Forest predictions, and Groq AI triage all work end-to-end.
 
 **Scenario:** *"Monday Morning Critical Network Escalation"* — You are an Operations Analyst overseeing `15,000` tickets (`~39%` breach rate). You need to isolate critical regional risk, test how aging impacts breach probability, verify model quality, and triage a live outage ticket.
 
