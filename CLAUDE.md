@@ -30,7 +30,7 @@
         Groq HTTP API integration and .env configuration
 
     ** pytest **
-        40 tests covering data generation, model training, and Groq LLM triage
+        44 tests covering data generation, model training, bootstrap safety, and Groq LLM triage
 
 ## Project structure
     ai_ops_project/
@@ -38,13 +38,15 @@
     │   ├── generate_tickets.py         # Synthetic data generator (15K tickets, 75+ techs, 500+ sites, 3 regions)
     │   ├── model_sla_risk.py           # Random Forest SLA breach model (training & evaluation); defines RAW_FEATURES
     │   ├── predict.py                  # Shared prediction module (model loading + inference); imports RAW_FEATURES
-    │   ├── dashboard.py                # Streamlit interactive dashboard with model/LLM insight tabs
+    │   ├── bootstrap.py                # Concurrency-safe atomic artifact bootstrap & self-healing recovery
+    │   ├── dashboard.py                # Streamlit interactive dashboard with caching & model/LLM insight tabs
     │   ├── ai_classify.py              # LLM ticket classification via Groq API with .env loading and validation
     │   ├── analysis_duckdb.py          # SQL analytics via DuckDB (has __main__ guard)
     │   └── evaluate_llm.py             # LLM evaluation pipeline (100-ticket batch classification)
     ├── tests/
     │   ├── conftest.py                 # Shared session-scoped fixtures (project_root, dataset, trained_model)
     │   ├── test_ai_classify.py         # 8 tests: .env loading, Groq API payload, JSON extraction, retry/validation
+    │   ├── test_bootstrap.py           # 4 tests: atomic bootstrap, corrupted CSV/model recovery, concurrency
     │   ├── test_generate_tickets.py    # 24 tests: schema, distributions, SLA targets, breach labels, noise
     │   └── test_model_sla_risk.py      # 8 tests: model loading, predictions, feature alignment, train pipeline
     ├── data/                           # Generated artifacts (not checked in)

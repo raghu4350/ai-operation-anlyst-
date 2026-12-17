@@ -11,7 +11,7 @@ An end-to-end IT Operations Intelligence prototype combining **synthetic enterpr
 [![scikit-learn](https://img.shields.io/badge/ML-scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
 [![DuckDB](https://img.shields.io/badge/SQL-DuckDB-FFF000?style=for-the-badge&logo=duckdb&logoColor=black)](https://duckdb.org/)
 [![Groq API](https://img.shields.io/badge/LLM-Groq%20API-F55036?style=for-the-badge)](https://console.groq.com/)
-[![Tests](https://img.shields.io/badge/Pytest-40%20Passing-2EA44F?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
+[![Tests](https://img.shields.io/badge/Pytest-44%20Passing-2EA44F?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
 [![CI](https://github.com/raghu4350/ai-operation-anlyst-/actions/workflows/ci.yml/badge.svg)](https://github.com/raghu4350/ai-operation-anlyst-/actions/workflows/ci.yml)
 
 [The Problem](#-the-problem) • [How It Works](#-how-it-works-architecture) • [Key Features](#-key-features) • [Model Results](#-model-performance) • [Quick Start](#-quick-start) • [Deploy](#-deploy-anywhere) • [Full Technical Reference](#-complete-project-details)
@@ -201,7 +201,7 @@ python src/ai_classify.py
 # Benchmark Groq classification accuracy on 100 sampled tickets
 python src/evaluate_llm.py
 
-# Run all 40 automated tests (requires pytest)
+# Run all 44 automated tests (requires pytest)
 pip install pytest
 python -m pytest tests/ -v
 ```
@@ -237,12 +237,14 @@ ai-ops-project-main/
 │   ├── analysis_duckdb.py     # In-memory DuckDB SQL regional KPIs
 │   ├── model_sla_risk.py      # Balanced Random Forest training, evaluation & chart export
 │   ├── predict.py             # Shared model loader + reindex feature alignment
-│   ├── dashboard.py           # Streamlit UI + first-run artifact auto-bootstrap
+│   ├── bootstrap.py           # Concurrency-safe atomic bootstrap & self-healing recovery
+│   ├── dashboard.py           # Streamlit UI + cached dataset/model & bootstrap
 │   ├── ai_classify.py         # Groq API client, .env loader, 429 retry & JSON validator
 │   └── evaluate_llm.py        # 100-ticket LLM accuracy & confusion matrix evaluator
 ├── tests/
 │   ├── conftest.py            # Session-scoped fixtures (project_root, dataset, trained_model)
 │   ├── test_ai_classify.py    # 8 tests: .env loading, Groq payload, JSON parsing, retries
+│   ├── test_bootstrap.py      # 4 tests: atomic bootstrap, corrupted CSV/model recovery, threads
 │   ├── test_generate_tickets.py # 24 tests: schema, weights, SLA targets, label noise
 │   └── test_model_sla_risk.py # 8 tests: model load, [0,1] predictions, alignment, artifact save
 ├── data/                      # Generated at runtime (gitignored)
@@ -323,15 +325,16 @@ ai-ops-project-main/
 </details>
 
 <details>
-<summary><b>5. Automated Test Suite & CI Pipeline (40 Tests)</b></summary>
+<summary><b>5. Automated Test Suite & CI Pipeline (44 Tests)</b></summary>
 
 | Test File | Count | What It Verifies |
 | :--- | :---: | :--- |
 | `tests/test_generate_tickets.py` | **24** | `clamp_int`, `sla_target_days`, `sample_aging_days` bounds & ordering, 12-column schema, 15K row count, priority weights, SLA target consistency, and noise presence |
 | `tests/test_model_sla_risk.py` | **8** | Model/feature loading, `[0, 1]` probability outputs, feature count alignment, feature importances length, training functions, and `tmp_path` artifact persistence |
 | `tests/test_ai_classify.py` | **8** | `.env` blank/missing variable loading, host env precedence, missing/placeholder key rejection, Groq request payload, wrapped JSON extraction, key/value errors, and `429` retries |
+| `tests/test_bootstrap.py` | **4** | Fresh artifact generation, recovery from malformed CSV (`ParserError`) & corrupted models, and multi-thread concurrency safety |
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push/PR to `main`: install dependencies → generate data → train model → run all 40 pytest tests.
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push/PR to `main`: install dependencies → generate data → train model → run all 44 pytest tests.
 
 </details>
 
@@ -344,7 +347,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push/PR to `main`: ins
 * **Machine Learning:** scikit-learn, joblib, matplotlib
 * **Frontend:** Streamlit
 * **LLM & Config:** Groq API (`requests`, `python-dotenv`)
-* **Quality & CI:** pytest (40 tests), GitHub Actions
+* **Quality & CI:** pytest (44 tests), GitHub Actions
 
 ---
 

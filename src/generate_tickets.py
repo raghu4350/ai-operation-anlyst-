@@ -103,7 +103,8 @@ def generate_dataset(n=15000):
         # Back-date opened_date from now by aging_days (plus random hours/minutes for realism)
         opened_date = (now - timedelta(days=aging_days, hours=random.randint(0, 23), minutes=random.randint(0, 59))).date().isoformat()
 
-        description = f"{category} issue reported at {site}. Notes: {fake.sentence(nb_words=12)}"
+        clean_note = fake.sentence(nb_words=12).replace("\r", " ").replace("\n", " ")
+        description = f"{category} issue reported at {site}. Notes: {clean_note}"
 
         rows.append({
             "ticket_id": fake.uuid4(),

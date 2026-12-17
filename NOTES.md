@@ -5,7 +5,7 @@ Detailed engineering walkthrough, design trade-offs, system visuals, and intervi
 ---
 
 ## 30-Second Pitch
-> I built an AI-assisted ITSM operations analytics platform that simulates enterprise queue governance across 500 sites and 3 regions. It pairs in-process DuckDB SQL reporting and a balanced Random Forest model (~0.91 ROC-AUC) for proactive SLA breach scoring with a Groq-powered LLM triage assistant that validates structured routing JSON. The repository has GitHub Actions CI, cloud-ready startup bootstrapping, and 40 automated pytest tests.
+> I built an AI-assisted ITSM operations analytics platform that simulates enterprise queue governance across 500 sites and 3 regions. It pairs in-process DuckDB SQL reporting and a balanced Random Forest model (~0.91 ROC-AUC) for proactive SLA breach scoring with a Groq-powered LLM triage assistant that validates structured routing JSON. The repository has GitHub Actions CI, atomic startup bootstrapping, and 44 automated pytest tests.
 
 ## 60-Second Pitch
 > In enterprise IT operations, teams typically discover SLA breaches after the deadline has already passed. I built this prototype using Python, DuckDB, scikit-learn, Streamlit, and the Groq API to shift ticket governance from reactive reporting to proactive risk management.
@@ -145,9 +145,10 @@ flowchart LR
 
 ## Automated Verification & CI
 
-* **CI Pipeline (`.github/workflows/ci.yml`)**: Runs on push/PR to `main` — installs dependencies + `pytest`, generates synthetic data, trains the Random Forest model, and runs all `40` tests.
-* **Test Coverage (`40` tests total)**:
+* **CI Pipeline (`.github/workflows/ci.yml`)**: Runs on push/PR to `main` — installs dependencies + `pytest`, generates synthetic data, trains the Random Forest model, and runs all `44` tests.
+* **Test Coverage (`44` tests total)**:
   * `tests/test_ai_classify.py` (`8` tests): `.env` loading/precedence, missing/placeholder key rejection, Groq payload structure, wrapped JSON slicing, schema/allowed-value checks, and `429` retry handling.
+  * `tests/test_bootstrap.py` (`4` tests): Fresh artifact creation, recovery from malformed CSV (`ParserError`) & corrupted models, and concurrent thread safety.
   * `tests/test_generate_tickets.py` (`24` tests): Helper clamping, SLA targets, aging curve behavior, schema columns, row count, priority weight tolerances, and label noise verification.
   * `tests/test_model_sla_risk.py` (`8` tests): Model loading, `[0, 1]` probability outputs, feature alignment, feature importance count, training functions, and `tmp_path` artifact persistence.
 

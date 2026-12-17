@@ -7,14 +7,18 @@
 
 import json
 import os
+import sys
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
+SRC_DIR = Path(__file__).resolve().parent
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
 from ai_classify import DEFAULT_MODEL, classify_ticket, load_env
-from generate_tickets import generate_dataset
-from model_sla_risk import evaluate_model, load_and_prepare, save_artifacts, train_model
+from bootstrap import ensure_valid_artifacts
 from predict import load_model, predict_risk
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -22,51 +26,49 @@ DATA_DIR = PROJECT_ROOT / "data"
 MODELS_DIR = PROJECT_ROOT / "models"
 
 
-def ensure_artifacts() -> None:
-    """Generate synthetic dataset and train model if artifacts are missing (e.g. fresh deploy)."""
-    csv_path = DATA_DIR / "synthetic_tickets.csv"
-    model_path = MODELS_DIR / "sla_model.joblib"
-    features_path = MODELS_DIR / "model_features.txt"
-
-    if not csv_path.exists():
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        with st.spinner("Generating synthetic ticket dataset (first run)..."):
-            df_gen = generate_dataset()
-            df_gen.to_csv(csv_path, index=False)
-
-    if not model_path.exists() or not features_path.exists():
-        MODELS_DIR.mkdir(parents=True, exist_ok=True)
-        with st.spinner("Training SLA risk model (first run)..."):
-            X, y = load_and_prepare(data_dir=str(DATA_DIR))
-            trained, X_test, y_test = train_model(X, y)
-            metrics = evaluate_model(trained, X_test, y_test)
-            save_artifacts(trained, X, metrics, data_dir=str(DATA_DIR), model_dir=str(MODELS_DIR))
+@st.cache_resource(show_spinner="Initializing synthetic dataset & SLA prediction model...")
+def ensure_artifacts() -> bool:
+    """Generate and validate dataset/model once across sessions."""
+    ensure_valid_artifacts(DATA_DIR, MODELS_DIR)
+    return True
 
 
-def resolve_groq_api_key() -> str:
-    """Read GROQ_API_KEY from .env/environment or Streamlit secrets."""
+@st.cache_data
+def load_tickets_df(csv_path_str: str) -> pd.DataFrame:
+    """Load synthetic ticket dataset once and cache across Streamlit reruns."""
+    return pd.read_csv(csv_path_str)
+
+
+@st.cache_resource
+def load_cached_model(model_path_str: str, features_path_str: str):
+    """Load serialized Random Forest model and feature columns once across reruns."""
+    return load_model(model_path=model_path_str, features_path=features_path_str)
+
+
+def resolve_groq_setting(name: str, default: str = "") -> str:
+    """Read a Groq setting from .env/environment variables or Streamlit secrets."""
     load_env()
-    key = os.getenv("GROQ_API_KEY", "").strip()
-    if not key:
+    value = os.getenv(name, "").strip()
+    if not value:
         try:
-            key = str(st.secrets.get("GROQ_API_KEY", "")).strip()
+            value = str(st.secrets.get(name, "")).strip()
         except Exception:
-            key = ""
-    if key == "your_groq_api_key_here":
+            value = ""
+    if value == "your_groq_api_key_here":
         return ""
-    return key
+    return value or default
 
 
 st.set_page_config(page_title="SLA Risk Dashboard", layout="wide")
 
 ensure_artifacts()
 
-df = pd.read_csv(DATA_DIR / "synthetic_tickets.csv")
+df = load_tickets_df(str(DATA_DIR / "synthetic_tickets.csv"))
 
 # Load model + expected feature columns
-model, feature_cols = load_model(
-    model_path=MODELS_DIR / "sla_model.joblib",
-    features_path=MODELS_DIR / "model_features.txt",
+model, feature_cols = load_cached_model(
+    str(MODELS_DIR / "sla_model.joblib"),
+    str(MODELS_DIR / "model_features.txt"),
 )
 
 st.title("SLA Risk Dashboard (Synthetic ITSM Data)")
@@ -196,14 +198,13 @@ with tab_llm:
 st.divider()
 st.subheader("AI Triage (Groq LLM)")
 
-load_env()
-active_groq_model = os.getenv("GROQ_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
+active_groq_model = resolve_groq_setting("GROQ_MODEL", DEFAULT_MODEL)
 st.caption(f"Uses the Groq API (`{active_groq_model}`) to classify a ticket description into category/severity and suggest a queue + next action.")
 
 use_ai = st.checkbox("Enable AI Triage", value=False)
 
 if use_ai:
-    groq_key = resolve_groq_api_key()
+    groq_key = resolve_groq_setting("GROQ_API_KEY")
     if not groq_key:
         st.warning("GROQ_API_KEY is missing. Add your key to `.env` (local) or environment/Streamlit secrets (deployed).")
 
@@ -217,7 +218,12 @@ if use_ai:
 
         if st.button("Run AI Classification (Selected Ticket)"):
             try:
-                result = classify_ticket(desc, region_hint=region_hint, api_key=groq_key or None)
+                result = classify_ticket(
+                    desc,
+                    region_hint=region_hint,
+                    api_key=groq_key or None,
+                    model=active_groq_model,
+                )
                 st.json(result)
             except Exception as e:
                 st.error(f"AI triage failed: {e}")
@@ -234,7 +240,12 @@ if use_ai:
             st.warning("Please enter a description.")
         else:
             try:
-                result = classify_ticket(user_desc.strip(), region_hint=user_region, api_key=groq_key or None)
+                result = classify_ticket(
+                    user_desc.strip(),
+                    region_hint=user_region,
+                    api_key=groq_key or None,
+                    model=active_groq_model,
+                )
                 st.json(result)
             except Exception as e:
                 st.error(f"AI triage failed: {e}")
